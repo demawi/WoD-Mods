@@ -922,7 +922,7 @@
                         return trageort === select1.value;
                     },
                     matchesSkill: function (skill) {
-                        return true;
+                        return false;
                     },
                     dump: function () {
                         return this.name + "=" + select1.value;
