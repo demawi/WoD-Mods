@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           [WoD] Ausrüster Plus
-// @version        0.10.6
+// @version        0.10.7
 // @author         demawi
 // @namespace      demawi
 // @description    Erweiterungen für die Ausrüstung.
@@ -874,7 +874,9 @@
 
                 });
                 _.Libs.betterSelect2(selectInput, {templateResult: _this.addSlotImgs});
+
                 _.UI.addClearButtonForSelect(selectInput, selectInput.options[0].value);
+                selectInput.previousSibling.style.display = "none";
                 this.addLockButtonForSelect(selectInput, slotName);
             }
             await this.initialCheckLockedItems();
