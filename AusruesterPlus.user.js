@@ -836,7 +836,6 @@
             console.log("______________");
             for (const [slotName, slotIdx] of allSlots) {
                 const selectInput = FormHelper.getSelectField(slotName, slotIdx);
-                console.log("SelectInput ", selectInput);
                 const defaultInput = FormHelper.getDefaultInput(slotName, slotIdx);
                 defaultInput.setAttribute("_name", FormHelper.selectField_getSelectedItemName(selectInput));
                 this.addSlotImagesToSelect(selectInput);
