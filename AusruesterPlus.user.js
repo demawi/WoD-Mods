@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           [WoD] Ausrüster Plus
-// @version        0.10.7
+// @version        0.10.8
 // @author         demawi
 // @namespace      demawi
 // @description    Erweiterungen für die Ausrüstung.
@@ -851,29 +851,8 @@
                     EquipConfig.onEquipSlotChanged(slotName, slotIdx, false);
                     await ControlBar.onDataChange();
                     FormHelper.fieldChanged(slotName, selectInput);
-                    for (const cur of selectInput.parentElement.querySelectorAll("img")) {
-                        if (cur.tagName === "IMG" && cur.src.includes("/gem_")) {
-                            cur.remove();
-                        }
-                    }
-                    const firstZustandImgElem = selectInput.parentElement.children[0];
-                    firstZustandImgElem.src = "/wod/css//skins/skin-8/images/icons/zustand_leer.gif";
-                    const curItemId = FormHelper.selectField_getSelectedValue(selectInput);
-                    if (curItemId) {
-                        const parent = selectInput.parentElement;
-                        const lastElem = parent.querySelector("input[type='submit']");
-                        const slotImages = GemHandler.getSlotImagesSrcs(curItemId);
-                        if (slotImages) {
-                            for (const cur of slotImages) {
-                                const img = document.createElement("img");
-                                img.src = cur;
-                                parent.insertBefore(img, lastElem);
-                            }
-                        }
-                    }
-
                 });
-                _.Libs.betterSelect2(selectInput, {templateResult: _this.addSlotImgs});
+                _.Libs.betterSelect2(selectInput, {templateResult: _this.addSlotImgs, templateSelection: _this.addSlotImgs});
 
                 _.UI.addClearButtonForSelect(selectInput, selectInput.options[0].value);
                 selectInput.previousSibling.style.display = "none";
@@ -1021,14 +1000,14 @@
                         curId = Number(option.value);
                     }
                     const slotImages = GemHandler.getSlotImagesSrcs(curId);
-                    if (slotImages) option.setAttribute("slotImgs", slotImages.map(src => "<img src='" + src + "'/>").join(""));
+                    if (slotImages) option.setAttribute("slotImgs", slotImages.map(src => "<img src='" + src + "'/ style='display:block; flex-shrink:0;'>").join(""));
                 }
             }
         }
 
         static addSlotImgs(data) {
             if (data.element !== undefined && data.element.attributes.slotImgs !== undefined) {
-                return $('<span>' + data.text + " " + data.element.attributes.slotImgs.value + '</span>');
+                return $('<span style="display:inline-flex; align-items:center;">' + data.text + "&nbsp;" + data.element.attributes.slotImgs.value + '</span>');
             } else {
                 return data.text;
             }
