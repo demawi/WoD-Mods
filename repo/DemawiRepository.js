@@ -4224,12 +4224,10 @@ class demawiRepository {
             addCssRule('.select2-selection span { color: ' + c + ' !important; } ');
             addCssRule('.select2-dropdown li[aria-selected="true"] { background-color: rgba(255, 255, 255, 0.25) !important; } ');
             addCssRule('.select2-results__option { padding: 0px !important; padding-left: 5px !important; min-height:20px !important;} ');
-            addCssRule('.button_image_info { width: 20px; } ');
-            addCssRule('.select2-container--default .select2-selection--single { border-color: #999999 !important;}')
-            //addRule('.select2-selection__rendered { font-size: 14px; } ');
+            addCssRule('.button_image_info { background-size: 16px !important;  } '); // margin-left: 3px;
+            addCssRule('.select2-container--default .select2-selection--single { border-color: #999999 !important;}');
             addCssRule('.select2-results__options { max-height: ' + (window.screen.height * 0.4) + 'px !important; } ');
             addCssRule('.select2-container, .select2-selection--single, .select2-selection__rendered, .select2-selection__arrow { height: 20px !important; line-height: 20px !important; } ');
-            addCssRule('.button_image_info { margin-top: -5px; } ');
 
             $(document).on('select2:open', () => {
                 document.querySelector('.select2-search__field').focus();
@@ -4266,7 +4264,7 @@ class demawiRepository {
         /**
          * mit fester Breite
          */
-        static betterSelect2(selectField, cfg) {
+        static betterSelect2(selectField, cfg, callbackFn) {
             cfg = cfg || {};
             this.#addBetterMatcher(cfg);
             cfg.width = "resolve";
@@ -4287,12 +4285,13 @@ class demawiRepository {
 
                 const updateWidth = function () {
                     $container.css('width', 'auto');
-                    const renderedWidth = $container.find('.select2-selection__rendered').outerWidth();
+                    const renderedWidth = Math.ceil($container.find('.select2-selection__rendered').outerWidth());
                     $container.width(renderedWidth + 10);
                 };
 
                 updateWidth();
                 $select.on('change', updateWidth);
+                if(callbackFn) callbackFn($container[0]);
             }, 0);
         }
 
@@ -4478,7 +4477,7 @@ class demawiRepository {
                 if (selectInput.options[selectInput.selectedIndex].text !== "") clearButton.style.display = "";
             });
             container.addEventListener("mouseleave", function () {
-                //clearButton.style.display = "none";
+                clearButton.style.display = "none";
             });
             container.style.position = "relative";
             this.insertAfter(anchor, selectInput);
