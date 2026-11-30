@@ -4224,12 +4224,10 @@ class demawiRepository {
             addCssRule('.select2-selection span { color: ' + c + ' !important; } ');
             addCssRule('.select2-dropdown li[aria-selected="true"] { background-color: rgba(255, 255, 255, 0.25) !important; } ');
             addCssRule('.select2-results__option { padding: 0px !important; padding-left: 5px !important; min-height:20px !important;} ');
-            addCssRule('.button_image_info { width: 20px; } ');
-            addCssRule('.select2-container--default .select2-selection--single { border-color: #999999 !important;}')
-            //addRule('.select2-selection__rendered { font-size: 14px; } ');
+            addCssRule('.button_image_info { background-size: 16px !important;  } '); // margin-left: 3px;
+            addCssRule('.select2-container--default .select2-selection--single { border-color: #999999 !important;}');
             addCssRule('.select2-results__options { max-height: ' + (window.screen.height * 0.4) + 'px !important; } ');
             addCssRule('.select2-container, .select2-selection--single, .select2-selection__rendered, .select2-selection__arrow { height: 20px !important; line-height: 20px !important; } ');
-            addCssRule('.button_image_info { margin-top: -5px; } ');
 
             $(document).on('select2:open', () => {
                 document.querySelector('.select2-search__field').focus();
@@ -4266,14 +4264,34 @@ class demawiRepository {
         /**
          * mit fester Breite
          */
-        static betterSelect2(selectField, cfg) {
+        static betterSelect2(selectField, cfg, callbackFn) {
             cfg = cfg || {};
-            cfg.dropdownAutoWidth = true;
             this.#addBetterMatcher(cfg);
+            cfg.width = "resolve";
+            cfg.dropdownAutoWidth = true;
+
             setTimeout(function () {
-                $(selectField).select2(cfg).parent().find(".select2-container").each(function () {
-                    $(this).width($(this).width() * 1.05 + 10);
+                const $select = $(selectField).select2(cfg);
+                const $container = $select.next('.select2-container');
+                const $selection = $container.find('.select2-selection');
+
+                // outerHeight inkl. Border messen und +1px setzen
+                const newHeight = $selection.outerHeight() + 1;
+                $selection.css({
+                    'height': newHeight + 'px',
+                    'min-height': newHeight + 'px'
                 });
+                $container.find('.select2-selection__arrow').css('height', newHeight + 'px');
+
+                const updateWidth = function () {
+                    $container.css('width', 'auto');
+                    const renderedWidth = Math.ceil($container.find('.select2-selection__rendered').outerWidth());
+                    $container.width(renderedWidth + 10);
+                };
+
+                updateWidth();
+                $select.on('change', updateWidth);
+                if(callbackFn) callbackFn($container[0]);
             }, 0);
         }
 
@@ -4444,7 +4462,7 @@ class demawiRepository {
         static addClearButtonForSelect(selectInput, deleteValue) {
             if (deleteValue === undefined) deleteValue = "";
             const container = selectInput.parentElement;
-            const deleteButton = _.UI.createButton("<span style='font-size:0.8em'> ❌</span>", async function () {
+            const clearButton = _.UI.createButton("<span style='font-size:0.8em'> ❌</span>", async function () {
                 selectInput.value = deleteValue;
                 selectInput.dispatchEvent(new Event("change"));
             })
@@ -4452,21 +4470,22 @@ class demawiRepository {
             anchor.style.display = "inline-block";
             anchor.style.position = "absolute";
             anchor.style.height = "100%";
+            anchor.style.width = "0px";
 
-            deleteButton.style.display = "none";
+            clearButton.style.display = "none";
             container.addEventListener("mouseenter", function () {
-                if (selectInput.options[selectInput.selectedIndex].text !== "") deleteButton.style.display = "";
+                if (selectInput.options[selectInput.selectedIndex].text !== "") clearButton.style.display = "";
             });
             container.addEventListener("mouseleave", function () {
-                deleteButton.style.display = "none";
+                clearButton.style.display = "none";
             });
             container.style.position = "relative";
             this.insertAfter(anchor, selectInput);
-            anchor.append(deleteButton);
-            deleteButton.style.position = "relative";
-            deleteButton.style.left = "-17px";
-            deleteButton.style.top = "4px";
-            return deleteButton;
+            anchor.append(clearButton);
+            clearButton.style.position = "relative";
+            clearButton.style.left = "-17px";
+            clearButton.style.top = "4px";
+            return clearButton;
         }
 
         static createElem(type, innerHTML) {
