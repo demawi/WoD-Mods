@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name           [WoD] ItemVerwaltung
-// @version        0.1.2
+// @version        0.1.3
 // @author         demawi
 // @namespace      demawi
 // @description    Hilfe bei der ItemVerwaltung innerhalb einer Gruppe
@@ -1313,6 +1313,7 @@
         static updateVoteFilter(table, filterValue, combineItems = true) {
             const tbody = table.tBodies[0];
             const rows = table._wodVoteRows || Array.from(tbody.rows);
+            this.updateCombinedItemLabels(rows, combineItems);
             this.updateVoteFilterCounts(table, rows, combineItems);
             const visibleItemKeys = new Set();
             const visibleRows = [];
@@ -1347,15 +1348,109 @@
             }
         }
 
+        static getLastTextNode(element) {
+            for (const child of Array.from(element.childNodes).reverse()) {
+                if (child.nodeType === 3) return child;
+                const textNode = this.getLastTextNode(child);
+                if (textNode) return textNode;
+            }
+            return null;
+        }
+
+        static updateCombinedItemLabels(rows, combineItems) {
+            const itemCounts = new Map();
+            const consumableCounts = new Map();
+            for (const row of rows) {
+                const itemKey = row.dataset.wodItemKey;
+                if (!itemKey) continue;
+                itemCounts.set(itemKey, (itemCounts.get(itemKey) || 0) + 1);
+                const itemLink = row.children[1] && row.children[1].querySelector("a");
+                if (!row._wodConsumableCount) {
+                    const countNode = itemLink && itemLink.nextSibling;
+                    const siblingMatch = countNode && countNode.nodeType === 3
+                        ? countNode.nodeValue.match(/\s*\((\d+)\s*\/\s*(\d+)\)\s*$/)
+                        : null;
+                    const linkCountNode = itemLink && this.getLastTextNode(itemLink);
+                    const linkMatch = linkCountNode
+                        && linkCountNode.nodeValue.match(/\s*\((\d+)\s*\/\s*(\d+)\)\s*$/);
+                    const match = siblingMatch || linkMatch;
+                    if (match) {
+                        row._wodConsumableCount = {
+                            node: siblingMatch ? countNode : linkCountNode,
+                            originalText: (siblingMatch ? countNode : linkCountNode).nodeValue,
+                            match: match[0],
+                            amount: Number(match[1]),
+                            max: Number(match[2]),
+                        };
+                    }
+                }
+                const countData = row._wodConsumableCount;
+                if (countData) {
+                    const itemCount = consumableCounts.get(itemKey) || {
+                        amount: 0,
+                        max: countData.max,
+                    };
+                    itemCount.amount += countData.amount;
+                    consumableCounts.set(itemKey, itemCount);
+                }
+            }
+
+            const labeledItemKeys = new Set();
+            for (const row of rows) {
+                if (row._wodCombinedCountSpan) {
+                    row._wodCombinedCountSpan.remove();
+                    row._wodCombinedCountSpan = null;
+                }
+                if (row._wodCombinedConsumableCountSpan) {
+                    row._wodCombinedConsumableCountSpan.remove();
+                    row._wodCombinedConsumableCountSpan = null;
+                }
+                const consumableCount = row._wodConsumableCount;
+                if (consumableCount) {
+                    consumableCount.node.nodeValue = combineItems
+                        ? consumableCount.originalText.replace(consumableCount.match, "")
+                        : consumableCount.originalText;
+                }
+                const itemLink = row.children[1] && row.children[1].querySelector("a");
+                const itemKey = row.dataset.wodItemKey;
+                if (!itemLink || !itemKey) continue;
+
+                if (combineItems && !labeledItemKeys.has(itemKey)) {
+                    const count = itemCounts.get(itemKey) || 1;
+                    const combinedConsumableCount = consumableCounts.get(itemKey);
+                    const countSpan = document.createElement("span");
+                    countSpan.dataset.wodItemCount = "true";
+                    if(combinedConsumableCount) {
+                        countSpan.textContent = `x${combinedConsumableCount.amount}  `;
+                    } else {
+                        countSpan.textContent = `x${count}`;
+                    }
+                    countSpan.style.marginLeft = "4px";
+                    countSpan.style.fontWeight = "normal";
+                    countSpan.style.textDecoration = "none";
+                    itemLink.parentElement.appendChild(countSpan);
+                    row._wodCombinedCountSpan = countSpan;
+                    if (combinedConsumableCount && combinedConsumableCount.max > 1) {
+                        const countSpan = document.createElement("span");
+                        countSpan.dataset.wodItemConsumableCount = "true";
+                        countSpan.textContent = ` (${count} Stacks. Max: ${combinedConsumableCount.max})`;
+                        countSpan.style.marginLeft = "4px";
+                        countSpan.style.fontWeight = "normal";
+                        countSpan.style.textDecoration = "none";
+                        itemLink.parentElement.appendChild(countSpan);
+                        row._wodCombinedConsumableCountSpan = countSpan;
+                    }
+                    labeledItemKeys.add(itemKey);
+                }
+            }
+        }
+
         static updateVoteFilterCounts(table, rows, combineItems) {
             const filter = table._wodVoteFilter;
             if (!filter) return;
 
             const options = Array.from(filter.options);
             const counts = Object.fromEntries(options.map(option => [option.value, 0]));
-            const countedItems = Object.fromEntries(
-                options.map(option => [option.value, new Set()])
-            );
             const matchesFilter = (row, filterValue) => filterValue === "all"
                 || filterValue === "me-open"
                 && row.dataset.wodIndividualVoteOpen === "true"
@@ -1368,17 +1463,10 @@
                 || filterValue === "group-sell"
                 && row.dataset.wodVoteResult === "Verkaufen";
 
-            for (const [rowIndex, row] of rows.entries()) {
+            for (const row of rows) {
                 if (!row.dataset.wodVoteResult) continue;
                 for (const option of options) {
                     if (!matchesFilter(row, option.value)) continue;
-                    if (!combineItems) {
-                        counts[option.value] += 1;
-                        continue;
-                    }
-                    const itemKey = row.dataset.wodItemKey || `row-${rowIndex}`;
-                    if (countedItems[option.value].has(itemKey)) continue;
-                    countedItems[option.value].add(itemKey);
                     counts[option.value] += 1;
                 }
             }
