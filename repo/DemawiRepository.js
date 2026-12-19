@@ -3004,6 +3004,7 @@ class demawiRepository {
             KELLER: "cellar",
             SCHATZKAMMER: "groupcellar",
             GRUPPENLAGER: "groupcellar_2",
+            HANDELSLAGER: "traderstorage",
             EVENTLIST: "eventlist",
             PLAY: "play",
             HERO_CLASS: "heroClass",
@@ -3770,7 +3771,13 @@ class demawiRepository {
 
             let completeResult;
             const getSucceededNumbers = function (roomsSucceeded, roomsCount, levelsSucceeded, levelCount) {
-                if (locName === "Offene Rechnung" || locName === "Bühne frei!") {
+                if(locName === "Bühne frei!") { // Level 5 ist immer automatisch verloren
+                    if (roomsSucceeded > 3) {
+                        roomsSucceeded++;
+                        levelsSucceeded++;
+                    }
+                }
+                else if (locName === "Offene Rechnung") {
                     if (roomsSucceeded > 0) {
                         roomsSucceeded++;
                         levelsSucceeded++;

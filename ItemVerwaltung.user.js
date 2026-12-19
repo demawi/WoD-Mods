@@ -118,17 +118,21 @@
             document.querySelectorAll("a[href*=\"items.php?view=market\"]").forEach(a => a.href += "&ITEMS_MARKET_SORT_DIR=ASC&ITEMS_MARKET_SORT_COL=8");
             // Lager: Neueste zuerst
             document.querySelectorAll("a[href*=\"items.php\"]:not([href*=\"goto=\"]):not([href*=\"view=\"])").forEach(a => a.href += "&ITEMS_LAGER_DO_SORT[8_DESC_PAGE_1]=Lager-");
+            // Handelslager: Neueste zuerst
+            document.querySelectorAll("a[href*=\"items.php?view=traderstorage\"]").forEach(a => a.href += "&ITEMS_GROUPCELLAR_SORT_DIR=DESC&ITEMS_GROUPCELLAR_SORT_COL=9");
+
         }
 
+        /**
+         * Standard-Sortierung für Gruppenlager und Schatzkammer: Neueste zuerst
+         */
         static formularStandardSortierung() {
-            // Standarsuche nach Lagerdauer für die Schatzkammer
             var checkInitial = document.getElementsByClassName("message_success")[0];
             if (checkInitial && checkInitial.innerText.includes("Gib bitte deine Suchkriterien ein und klicke auf Suchen")) {
                 var input = document.createElement("input");
                 input.type = "hidden";
                 input.name = "ITEMS_GROUPCELLAR_DO_SORT[6_DESC_PAGE_1]";
                 document.getElementsByName("the_form")[0].append(input);
-
             }
         }
 
